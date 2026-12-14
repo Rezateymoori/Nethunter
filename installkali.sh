@@ -1,37 +1,74 @@
-#! /bin/bash
 
+#!/data/data/com.termux/files/usr/bin/bash
 
-echo update termux
+# ==========================================
+# Kali NetHunter Rootless + XFCE + KeX
+# ==========================================
+
+set -e
+
+echo "=================================="
+echo " Updating Termux"
+echo "=================================="
 
 pkg update -y
+pkg upgrade -y
 
-echo access internal storage
+echo "=================================="
+echo " Storage permission"
+echo "=================================="
 
 termux-setup-storage
 
-echo install kali linux nethunter
+echo "=================================="
+echo " Installing required packages"
+echo "=================================="
 
-pkg install wget
-wget -O install-nethunter-termux https://offs.ec/2MceZWr
-chmod 777 install-nethunter-termux
-./install-nethunter-termux
+pkg install wget curl proot-distro -y
 
-echo run nethunter
+echo "=================================="
+echo " Installing Kali NetHunter"
+echo "=================================="
 
-nethunter
+if [ ! -d "$HOME/kali-arm64" ] && [ ! -d "$HOME/kali-aarch64" ]; then
+    wget -O install-nethunter-termux https://offs.ec/2MceZWr
+    chmod +x install-nethunter-termux
+    ./install-nethunter-termux
+else
+    echo "NetHunter directory already exists."
+fi
 
-echo install xfce4 and vncserver
+echo "=================================="
+echo " Updating Kali packages"
+echo "=================================="
 
-wget https://raw.githubusercontent.com/EXALAB/AnLinux-Resources/master/Scripts/DesktopEnvironment/Apt/Xfce4/de-apt-xfce4.sh && bash de-apt-xfce4.sh
-vncserver
+nethunter -- bash -c "apt update && apt full-upgrade -y"
 
-echo run vncserver
+echo "=================================="
+echo " Installing XFCE and KeX"
+echo "=================================="
 
-vncserver -kill :1
-rm -f ~/.vnc/xstartup
-echo -e '#!/bin/bash\nxrdb \$HOME/.Xresources\nstartxfce4 &' > ~/.vnc/xstartup
-sudo chmod +x ~99/.vnc/xstartup
-vncserver
-vncserver-start
+nethunter -- bash -c "apt install -y kali-desktop-xfce xfce4 xfce4-terminal dbus-x11"
 
-echo now you can start vnc remote program
+echo "=================================="
+echo " Setting up KeX"
+echo "=================================="
+
+echo "Set your KeX password:"
+nethunter kex passwd
+
+echo "=================================="
+echo " Starting KeX VNC Server"
+echo "=================================="
+
+nethunter kex stop || true
+nethunter kex &
+
+echo "=================================="
+echo " Installation completed!"
+echo "=================================="
+
+echo "Connect using NetHunter KeX Client:"
+echo "Address: 127.0.0.1"
+echo "Port: 5901"
+echo "=================================="
